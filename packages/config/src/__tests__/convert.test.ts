@@ -751,6 +751,69 @@ describe("convertToWranglerConfig", () => {
 			]);
 		});
 
+		it("maps each credential type to federated_credentials with its provider", ({
+			expect,
+		}) => {
+			const result = convertToWranglerConfig({
+				worker: {
+					...baseWorker,
+					env: {
+						ORDERS_AWS: {
+							type: "aws-credential",
+							roleArn: "arn:aws:iam::123456789012:role/orders-worker",
+							region: "eu-west-1",
+						},
+						VERTEX: {
+							type: "gcp-credential",
+							workloadIdentityProvider:
+								"projects/123/locations/global/workloadIdentityPools/workers/providers/cloudflare",
+							scopes: ["https://www.googleapis.com/auth/cloud-platform"],
+						},
+						CLAUDE: {
+							type: "anthropic-credential",
+							organizationId: "6b1f7c2e-8d3a-4f5b-9c0d-1e2f3a4b5c6d",
+							federationRuleId: "fdrl_01AbCdEfGh",
+							audience: "https://example.com/claude",
+						},
+						OPENAI: {
+							type: "openai-credential",
+							identityProviderId: "idp_abc123",
+							serviceAccountId: "svcacct_abc123",
+						},
+					},
+				},
+				containers: [],
+			});
+			expect(result.federated_credentials).toEqual([
+				{
+					binding: "ORDERS_AWS",
+					provider: "aws",
+					role_arn: "arn:aws:iam::123456789012:role/orders-worker",
+					region: "eu-west-1",
+				},
+				{
+					binding: "VERTEX",
+					provider: "gcp",
+					workload_identity_provider:
+						"projects/123/locations/global/workloadIdentityPools/workers/providers/cloudflare",
+					scopes: ["https://www.googleapis.com/auth/cloud-platform"],
+				},
+				{
+					binding: "CLAUDE",
+					provider: "anthropic",
+					organization_id: "6b1f7c2e-8d3a-4f5b-9c0d-1e2f3a4b5c6d",
+					federation_rule_id: "fdrl_01AbCdEfGh",
+					audience: "https://example.com/claude",
+				},
+				{
+					binding: "OPENAI",
+					provider: "openai",
+					identity_provider_id: "idp_abc123",
+					service_account_id: "svcacct_abc123",
+				},
+			]);
+		});
+
 		it("maps vpc-network with tunnelId", ({ expect }) => {
 			const result = convertToWranglerConfig({
 				worker: {

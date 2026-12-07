@@ -98,6 +98,31 @@ describe("Wrangler binding conversion", () => {
 		]);
 	});
 
+	it("reports federated credentials with an unsupported provider", ({
+		expect,
+	}) => {
+		const followUps: MigrationFollowUp[] = [];
+		const bindings = convertBindings(
+			{
+				federated_credentials: [
+					{ binding: "AZURE", provider: "azure" },
+					{ binding: "INHERITED", provider: "constructor" },
+				],
+			},
+			"",
+			new Set(),
+			(followUp) => followUps.push(followUp)
+		);
+
+		expect(bindings).toBeUndefined();
+		expect(followUps.map(({ code, sourcePath }) => [code, sourcePath])).toEqual(
+			[
+				["invalid-binding", "federated_credentials.0"],
+				["invalid-binding", "federated_credentials.1"],
+			]
+		);
+	});
+
 	it("converts a Hyperdrive local connection string", ({ expect }) => {
 		const followUps: MigrationFollowUp[] = [];
 		const bindings = convertBindings(

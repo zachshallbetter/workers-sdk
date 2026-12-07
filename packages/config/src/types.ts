@@ -24,6 +24,10 @@ import type {
 	MtlsCertificateBinding,
 	OidcTokenBinding,
 	OtlpBinding,
+	AwsCredentialBinding,
+	GcpCredentialBinding,
+	AnthropicCredentialBinding,
+	OpenAiCredentialBinding,
 	PipelineBinding,
 	QueueBinding,
 	R2Binding,
@@ -137,6 +141,10 @@ type Binding =
 	| MtlsCertificateBinding
 	| OidcTokenBinding
 	| OtlpBinding
+	| AwsCredentialBinding
+	| GcpCredentialBinding
+	| AnthropicCredentialBinding
+	| OpenAiCredentialBinding
 	| PipelineBinding
 	| QueueBinding
 	| R2Binding

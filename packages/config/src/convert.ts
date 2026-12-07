@@ -401,6 +401,8 @@ function convertBindingsAndAssets(
 	const vpcServices: NonNullable<RawConfig["vpc_services"]> = [];
 	const vpcNetworks: NonNullable<RawConfig["vpc_networks"]> = [];
 	const oidcTokens: NonNullable<RawConfig["oidc_tokens"]> = [];
+	const federatedCredentials: NonNullable<RawConfig["federated_credentials"]> =
+		[];
 	const workerLoaders: NonNullable<RawConfig["worker_loaders"]> = [];
 	const ratelimits: NonNullable<RawConfig["ratelimits"]> = [];
 	const services: NonNullable<RawConfig["services"]> = [];
@@ -630,6 +632,58 @@ function convertBindingsAndAssets(
 						binding: name,
 						audience: binding.audience,
 						alg: binding.alg,
+					})
+				);
+				break;
+			}
+			case "aws-credential": {
+				federatedCredentials.push(
+					omitUndefined({
+						binding: name,
+						provider: "aws" as const,
+						role_arn: binding.roleArn,
+						region: binding.region,
+						audience: binding.audience,
+					})
+				);
+				break;
+			}
+			case "gcp-credential": {
+				federatedCredentials.push(
+					omitUndefined({
+						binding: name,
+						provider: "gcp" as const,
+						workload_identity_provider: binding.workloadIdentityProvider,
+						service_account: binding.serviceAccount,
+						scopes: binding.scopes,
+						subject: binding.subject,
+						audience: binding.audience,
+					})
+				);
+				break;
+			}
+			case "anthropic-credential": {
+				federatedCredentials.push(
+					omitUndefined({
+						binding: name,
+						provider: "anthropic" as const,
+						organization_id: binding.organizationId,
+						federation_rule_id: binding.federationRuleId,
+						service_account_id: binding.serviceAccountId,
+						workspace_id: binding.workspaceId,
+						audience: binding.audience,
+					})
+				);
+				break;
+			}
+			case "openai-credential": {
+				federatedCredentials.push(
+					omitUndefined({
+						binding: name,
+						provider: "openai" as const,
+						identity_provider_id: binding.identityProviderId,
+						service_account_id: binding.serviceAccountId,
+						audience: binding.audience,
 					})
 				);
 				break;
@@ -865,6 +919,9 @@ function convertBindingsAndAssets(
 	}
 	if (oidcTokens.length) {
 		result.oidc_tokens = oidcTokens;
+	}
+	if (federatedCredentials.length) {
+		result.federated_credentials = federatedCredentials;
 	}
 	if (workerLoaders.length) {
 		result.worker_loaders = workerLoaders;

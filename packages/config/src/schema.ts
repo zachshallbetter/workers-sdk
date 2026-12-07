@@ -1,7 +1,11 @@
 import * as z from "zod";
 import { WORKFLOW_JURISDICTIONS } from "./exports";
 import { ARTIFACTS_EVENT_TYPES } from "./workflow-events";
-import type { SendEmailBinding, VpcNetworkBinding } from "./bindings";
+import type {
+	GcpCredentialBinding,
+	SendEmailBinding,
+	VpcNetworkBinding,
+} from "./bindings";
 import type { Settings } from "./types";
 import type { ContainerConfig, WorkerConfig } from "./types";
 
@@ -271,6 +275,44 @@ export const KnownBindingSchema = z.discriminatedUnion("type", [
 			.max(2048)
 			.regex(/^[\x21-\x7e]+$/),
 		alg: z.enum(["ES256", "RS256"]).optional(),
+	}),
+	// Only the shape: the API validates each field's format.
+	z.strictObject({
+		type: z.literal("aws-credential"),
+		roleArn: z.string(),
+		region: z.string(),
+		audience: z.string().optional(),
+	}),
+	z
+		.strictObject({
+			type: z.literal("gcp-credential"),
+			workloadIdentityProvider: z.string(),
+			serviceAccount: z.string().optional(),
+			scopes: z.array(z.string()).optional(),
+			subject: z.string().optional(),
+			audience: z.string().optional(),
+		})
+		.refine(
+			(value): value is GcpCredentialBinding =>
+				value.subject === undefined ||
+				(value.serviceAccount !== undefined && value.scopes !== undefined),
+			{
+				message: `"gcp-credential" bindings that set "subject" must also set "serviceAccount" and "scopes"`,
+			}
+		),
+	z.strictObject({
+		type: z.literal("anthropic-credential"),
+		organizationId: z.string(),
+		federationRuleId: z.string(),
+		serviceAccountId: z.string().optional(),
+		workspaceId: z.string().optional(),
+		audience: z.string().optional(),
+	}),
+	z.strictObject({
+		type: z.literal("openai-credential"),
+		identityProviderId: z.string(),
+		serviceAccountId: z.string(),
+		audience: z.string().optional(),
 	}),
 	z
 		.strictObject({

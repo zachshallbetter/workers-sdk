@@ -787,6 +787,85 @@ export interface OidcTokenBinding extends OidcTokenBindingOptions {
 	type: "oidc-token";
 }
 
+interface CredentialBindingBaseOptions {
+	/**
+	 * The `aud` claim of the OIDC token the binding exchanges.
+	 *
+	 * @default the provider's usual audience
+	 */
+	audience?: string;
+}
+
+export interface AwsCredentialBindingOptions extends CredentialBindingBaseOptions {
+	/** The IAM role to assume, such as `arn:aws:iam::123456789012:role/orders-worker`. */
+	roleArn: string;
+	/** The AWS region of the STS endpoint that the role is assumed in, such as `us-east-1`. */
+	region: string;
+}
+
+/** Binding that signs requests to AWS with an IAM role's session, which the Worker never holds. */
+export interface AwsCredentialBinding extends AwsCredentialBindingOptions {
+	type: "aws-credential";
+}
+
+export type GcpCredentialBindingOptions = CredentialBindingBaseOptions & {
+	/** The workload identity pool provider that trusts the Worker: `projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`. */
+	workloadIdentityProvider: string;
+} & (
+		| {
+				/** The service account to impersonate. Without it, requests use the federated token directly. */
+				serviceAccount?: string;
+				/**
+				 * The OAuth scopes of the access token.
+				 *
+				 * @default ["https://www.googleapis.com/auth/cloud-platform"]
+				 */
+				scopes?: string[];
+				subject?: never;
+		  }
+		| {
+				/** The service account that acts for `subject` through domain-wide delegation. */
+				serviceAccount: string;
+				/** The OAuth scopes a Workspace admin authorized for the service account. */
+				scopes: string[];
+				/** The Google Workspace user to act as through domain-wide delegation. */
+				subject: string;
+		  }
+	);
+
+/** Binding that sends requests to Google APIs with an access token the Worker never holds. */
+export type GcpCredentialBinding = GcpCredentialBindingOptions & {
+	type: "gcp-credential";
+};
+
+export interface AnthropicCredentialBindingOptions extends CredentialBindingBaseOptions {
+	/** The Anthropic organization's ID, a UUID. */
+	organizationId: string;
+	/** The federation rule that trusts the Worker, `fdrl_…`. */
+	federationRuleId: string;
+	/** The service account that the rule targets, `svac_…`. */
+	serviceAccountId?: string;
+	/** The workspace to use, `wrkspc_…`; required when the rule covers several. */
+	workspaceId?: string;
+}
+
+/** Binding that sends requests to the Claude API with an access token the Worker never holds. */
+export interface AnthropicCredentialBinding extends AnthropicCredentialBindingOptions {
+	type: "anthropic-credential";
+}
+
+export interface OpenAiCredentialBindingOptions extends CredentialBindingBaseOptions {
+	/** The OpenAI workload identity provider that trusts the Worker. */
+	identityProviderId: string;
+	/** The OpenAI service account to act as. */
+	serviceAccountId: string;
+}
+
+/** Binding that sends requests to the OpenAI API with an access token the Worker never holds. */
+export interface OpenAiCredentialBinding extends OpenAiCredentialBindingOptions {
+	type: "openai-credential";
+}
+
 export interface WorkerBindingOptions<
 	TWorker extends WorkerReference = WorkerReference,
 	TExportName extends WorkerEntrypointExportName<TWorker> | undefined =
@@ -1008,6 +1087,18 @@ export interface Bindings {
 	 * identity.
 	 */
 	oidcToken(options: OidcTokenBindingOptions): OidcTokenBinding;
+	/** Binding that signs requests to AWS with an IAM role's session, which the Worker never holds. */
+	awsCredential(options: AwsCredentialBindingOptions): AwsCredentialBinding;
+	/** Binding that sends requests to Google APIs with an access token the Worker never holds. */
+	gcpCredential(options: GcpCredentialBindingOptions): GcpCredentialBinding;
+	/** Binding that sends requests to the Claude API with an access token the Worker never holds. */
+	anthropicCredential(
+		options: AnthropicCredentialBindingOptions
+	): AnthropicCredentialBinding;
+	/** Binding that sends requests to the OpenAI API with an access token the Worker never holds. */
+	openAiCredential(
+		options: OpenAiCredentialBindingOptions
+	): OpenAiCredentialBinding;
 	/**
 	 * A producer binding to a
 	 * [queue](https://developers.cloudflare.com/queues/configuration/javascript-apis/).
@@ -1162,6 +1253,13 @@ export const bindings = {
 	pipeline: (options) => ({ type: "pipeline", ...options }),
 	k2: (options) => ({ type: "k2", ...options }),
 	oidcToken: (options) => ({ type: "oidc-token", ...options }),
+	awsCredential: (options) => ({ type: "aws-credential", ...options }),
+	gcpCredential: (options) => ({ type: "gcp-credential", ...options }),
+	anthropicCredential: (options) => ({
+		type: "anthropic-credential",
+		...options,
+	}),
+	openAiCredential: (options) => ({ type: "openai-credential", ...options }),
 	queue: (options) => ({ type: "queue", ...options }),
 	rateLimit: (options) => ({ type: "rate-limit", ...options }),
 	r2: (options) => ({ type: "r2", ...options }),

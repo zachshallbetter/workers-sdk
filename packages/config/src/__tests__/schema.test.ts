@@ -2079,3 +2079,58 @@ describe("otlp bindings", () => {
 		expect(result.success).toBe(false);
 	});
 });
+
+describe("federated credential bindings", () => {
+	const valid = {
+		aws: {
+			type: "aws-credential",
+			roleArn: "arn:aws:iam::123456789012:role/orders-worker",
+			region: "eu-west-1",
+		},
+		gcp: {
+			type: "gcp-credential",
+			workloadIdentityProvider:
+				"projects/123/locations/global/workloadIdentityPools/workers/providers/cloudflare",
+			serviceAccount: "vertex@my-project.iam.gserviceaccount.com",
+			scopes: ["https://www.googleapis.com/auth/cloud-platform"],
+			subject: "admin@example.com",
+		},
+		anthropic: {
+			type: "anthropic-credential",
+			organizationId: "6b1f7c2e-8d3a-4f5b-9c0d-1e2f3a4b5c6d",
+			federationRuleId: "fdrl_01AbCdEfGh",
+			serviceAccountId: "svac_01AbCdEfGh",
+			workspaceId: "wrkspc_01AbCdEfGh",
+			audience: "https://api.anthropic.com",
+		},
+		openai: {
+			type: "openai-credential",
+			identityProviderId: "idp_abc123",
+			serviceAccountId: "svcacct_abc123",
+		},
+	};
+
+	it.for(Object.entries(valid))(
+		"accepts a %s credential",
+		([, binding], { expect }) => {
+			expect(BindingSchema.safeParse(binding).success).toBe(true);
+		}
+	);
+
+	it.for([
+		["an AWS credential without a region", { ...valid.aws, region: undefined }],
+		["a GCP subject without scopes", { ...valid.gcp, scopes: undefined }],
+		["GCP scopes that aren't a list", { ...valid.gcp, scopes: "x" }],
+		[
+			"an Anthropic credential without a rule ID",
+			{ ...valid.anthropic, federationRuleId: undefined },
+		],
+		["an audience that isn't a string", { ...valid.openai, audience: 1 }],
+		[
+			"another provider's field",
+			{ ...valid.aws, serviceAccount: "x@y.iam.gserviceaccount.com" },
+		],
+	])("rejects %s", ([, binding], { expect }) => {
+		expect(BindingSchema.safeParse(binding).success).toBe(false);
+	});
+});

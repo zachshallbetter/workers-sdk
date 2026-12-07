@@ -17,6 +17,45 @@ import {
 } from "./helpers";
 import type { MigrationFollowUp, OutputObject, OutputValue } from "./types";
 
+/** The `cf` binding helper and option names for each federated credential provider. */
+const FEDERATED_CREDENTIAL_BINDINGS: Record<
+	string,
+	{ callee: string; mappings: ReadonlyArray<readonly [string, string]> }
+> = {
+	aws: {
+		callee: "bindings.awsCredential",
+		mappings: [
+			["role_arn", "roleArn"],
+			["region", "region"],
+		],
+	},
+	gcp: {
+		callee: "bindings.gcpCredential",
+		mappings: [
+			["workload_identity_provider", "workloadIdentityProvider"],
+			["service_account", "serviceAccount"],
+			["scopes", "scopes"],
+			["subject", "subject"],
+		],
+	},
+	anthropic: {
+		callee: "bindings.anthropicCredential",
+		mappings: [
+			["organization_id", "organizationId"],
+			["federation_rule_id", "federationRuleId"],
+			["service_account_id", "serviceAccountId"],
+			["workspace_id", "workspaceId"],
+		],
+	},
+	openai: {
+		callee: "bindings.openAiCredential",
+		mappings: [
+			["identity_provider_id", "identityProviderId"],
+			["service_account_id", "serviceAccountId"],
+		],
+	},
+};
+
 /** Written in place of a legacy pipeline name, which isn't a stream ID. */
 const LEGACY_PIPELINE_STREAM_ID_PLACEHOLDER = "STREAM_ID";
 
@@ -375,6 +414,43 @@ export function convertBindings(
 		["audience", "audience"],
 		["alg", "alg"],
 	]);
+
+	// One Wrangler key, keyed on provider, becomes one binding type per provider.
+	for (const [index, entry] of getRecords(
+		source,
+		"federated_credentials"
+	).entries()) {
+		const sourcePath = pathFor("federated_credentials", index);
+		const credential =
+			typeof entry.provider === "string" &&
+			Object.hasOwn(FEDERATED_CREDENTIAL_BINDINGS, entry.provider)
+				? FEDERATED_CREDENTIAL_BINDINGS[entry.provider]
+				: undefined;
+		if (credential === undefined) {
+			report(
+				createFollowUp(
+					"invalid-binding",
+					`The federated credential binding at \`${sourcePath}\` has no supported \`provider\` and was not migrated.`,
+					{ sourcePath }
+				)
+			);
+			continue;
+		}
+		imports.add("bindings");
+		addBinding(
+			bindings,
+			entry.binding,
+			call(
+				credential.callee,
+				optionsFromRecord(entry, [
+					...credential.mappings,
+					["audience", "audience"],
+				])
+			),
+			sourcePath,
+			report
+		);
+	}
 	convertArrayBindings(
 		"vpc_services",
 		"binding",

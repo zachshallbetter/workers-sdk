@@ -4164,6 +4164,8 @@ export type {
 	ArtifactsEventSubscription,
 	ArtifactsEventType,
 	BindingDevOptions,
+	GcpCredentialBinding,
+	GcpCredentialBindingOptions,
 	ParsedWorkerConfig,
 	SendEmailBinding,
 	SendEmailBindingOptions,

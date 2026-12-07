@@ -113,6 +113,10 @@ interface BindingTypeMap<TBinding> {
 	"mtls-certificate": Fetcher;
 	"oidc-token": OidcTokenBinding;
 	otlp: OtlpIngester;
+	"aws-credential": AwsCredentialBinding;
+	"gcp-credential": GcpCredentialBinding;
+	"anthropic-credential": AnthropicCredentialBinding;
+	"openai-credential": OpenAiCredentialBinding;
 	"rate-limit": RateLimit;
 	r2: R2Bucket;
 	"realtime-kit": RealtimeKitBinding;
