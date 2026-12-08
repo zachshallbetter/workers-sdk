@@ -19,6 +19,8 @@ export default defineConfig({
 		exports: {
 			Counter: exports.durableObject({ storage: "legacy-kv" }),
 			SQLiteDurableObject: exports.durableObject({ storage: "sqlite" }),
+			CheckpointDurableObject: exports.durableObject({ storage: "sqlite" }),
+			ShadowedCallDurableObject: exports.durableObject({ storage: "sqlite" }),
 		},
 	},
 });

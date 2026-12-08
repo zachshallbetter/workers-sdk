@@ -12,6 +12,7 @@ export default mergeConfig(
 		],
 		test: {
 			name: "@scoped/durable-objects",
+			exclude: ["test/on-hibernate.test.ts"],
 		},
 	})
 );

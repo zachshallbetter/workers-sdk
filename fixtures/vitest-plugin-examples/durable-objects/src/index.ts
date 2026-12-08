@@ -1,3 +1,4 @@
+import { onHibernate } from "cloudflare:durable-objects";
 import { DurableObject } from "cloudflare:workers";
 
 export class Counter extends DurableObject {
@@ -56,6 +57,65 @@ export class SQLiteDurableObject extends DurableObject {
 	}
 	fetch() {
 		return new Response(this.ctx.storage.sql.databaseSize.toString());
+	}
+}
+
+export class CheckpointDurableObject extends DurableObject {
+	pending = 0;
+
+	increment(by = 1) {
+		this.pending += by;
+		return this.pending;
+	}
+
+	replaceHook() {
+		(this as unknown as Record<PropertyKey, unknown>)[onHibernate] =
+			async () => {
+				await this.ctx.storage.put("replaced", true);
+			};
+	}
+
+	onHibernate() {
+		return "rpc-method";
+	}
+
+	async getState() {
+		return {
+			saved: (await this.ctx.storage.get<number>("saved")) ?? 0,
+			reason: await this.ctx.storage.get<string>("reason"),
+			replaced: (await this.ctx.storage.get<boolean>("replaced")) ?? false,
+			pending: this.pending,
+		};
+	}
+
+	async [onHibernate](info: DurableObjectHibernationInfo) {
+		const prev = (await this.ctx.storage.get<number>("saved")) ?? 0;
+		await this.ctx.storage.put("saved", prev + this.pending);
+		await this.ctx.storage.put("reason", info.reason);
+	}
+}
+
+export class ShadowedCallDurableObject extends DurableObject {
+	constructor(ctx: DurableObjectState, env: Env) {
+		super(ctx, env);
+		const hook = Object.assign(
+			async function (
+				this: ShadowedCallDurableObject,
+				info: DurableObjectHibernationInfo
+			) {
+				await this.ctx.storage.put("reason", info.reason);
+			},
+			{
+				call() {
+					throw new Error("should not invoke shadowed .call()");
+				},
+			}
+		);
+		(this as unknown as Record<PropertyKey, unknown>)[onHibernate] = hook;
+	}
+
+	async getReason() {
+		return this.ctx.storage.get<string>("reason");
 	}
 }
 
