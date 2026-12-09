@@ -4,11 +4,9 @@
 	"sideEffects": false,
 	"main": "dist/worker.js",
 	"scripts": {
-		"check:type": "tsc",
 		"dev": "wrangler pages dev public",
 		"test:ci": "vitest run",
-		"test:watch": "vitest",
-		"type:tests": "tsc -p ./tests/tsconfig.json"
+		"test:watch": "vitest"
 	},
 	"devDependencies": {
 		"@cloudflare/workers-tsconfig": "workspace:*",
