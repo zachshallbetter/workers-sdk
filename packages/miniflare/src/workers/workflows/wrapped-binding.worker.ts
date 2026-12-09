@@ -46,17 +46,30 @@ class WorkflowImpl implements Workflow {
 		options: WorkflowInstanceCreateOptions[] | WorkflowBatchCreateOptions
 	): Promise<WorkflowInstance[] | WrappedWorkflowBatchCreateResult> {
 		if (Array.isArray(options)) {
-			const result = await this.binding.createBatch(options);
-			return result.map((res) => new InstanceImpl(res.id, this.binding));
+			const result = (await this.binding.createBatch(options)) as {
+				id: string;
+			}[] &
+				Partial<Disposable>;
+			try {
+				return result.map(({ id }) => new InstanceImpl(id, this.binding));
+			} finally {
+				result[Symbol.dispose]?.();
+			}
 		}
 
-		const result = await this.binding.createBatch(options);
-		return {
-			created: result.created.map(
-				({ id }) => new InstanceImpl(id, this.binding)
-			),
-			errors: result.errors,
-		};
+		const result = (await this.binding.createBatch(
+			options
+		)) as WorkflowBatchCreateRpcResult & Partial<Disposable>;
+		try {
+			return {
+				created: result.created.map(
+					({ id }) => new InstanceImpl(id, this.binding)
+				),
+				errors: result.errors,
+			};
+		} finally {
+			result[Symbol.dispose]?.();
+		}
 	}
 
 	async deleteBatch(instanceIds: string[]): Promise<WorkflowBatchDeleteResult> {
